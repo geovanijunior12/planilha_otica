@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#02060f">
-<title>Olhar Paraibano</title>
+<title>ALK Lentes</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
@@ -339,6 +339,20 @@ dialog.pequeno{width:min(460px,92vw)}
 @media(max-width:520px){.topo-acoes{gap:6px}#btnTema,#btnImportar{display:none}.cidades{grid-template-columns:1fr 1fr;gap:10px}.cc{padding:15px}.cc h3{font-size:15px}.resumo{grid-template-columns:1fr 1fr;gap:10px}.resumo strong{font-size:19px}}
 @media print{.topo,.filtros,.abas,.acoes,.aviso{display:none!important}body{background:#fff;color:#000}body::before,body::after{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* ---------- Menu lateral + sininho ---------- */
+.topo-esq{display:flex;align-items:center;gap:12px;min-width:0}
+.menu-fundo{position:fixed;inset:0;z-index:48;background:rgba(0,3,10,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fade .25s}
+.menu-lateral{position:fixed;top:0;left:0;bottom:0;z-index:50;width:min(280px,84vw);padding:calc(18px + env(safe-area-inset-top,0px)) 14px 18px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;background:var(--opaco-dlg);border-right:1px solid var(--borda-forte);box-shadow:var(--sombra-3);transform:translateX(-105%);visibility:hidden;transition:transform .3s var(--ease),visibility .3s}
+.menu-lateral.aberto{transform:none;visibility:visible}
+.menu-tit{display:flex;align-items:center;gap:12px;margin:0 4px 14px;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.menu-lateral .btn{width:100%;justify-content:flex-start;padding:0 14px}
+.menu-lateral .btn .lbl{display:inline}
+.menu-lateral #btnTema,.menu-lateral #btnImportar{display:inline-flex}
+.menu-lateral #btnSair{margin-top:auto}
+#btnSino{position:relative;overflow:visible}
+.sino-n{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center;background:#ff5b5b;color:#fff;font-size:11.5px;font-weight:700;box-shadow:0 0 12px rgba(255,84,84,.7)}
+#btnSino.tem svg{color:var(--ambar-600);animation:sino 3.4s ease-in-out infinite;transform-origin:50% 0}
+@media(max-width:520px){.topo-acoes #btnNovo .lbl{display:none}.topo-acoes #btnNovo{width:40px;padding:0}}
 </style>
 </head>
 <body>
@@ -359,6 +373,8 @@ dialog.pequeno{width:min(460px,92vw)}
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9ZM10 19a2 2 0 0 0 4 0"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
 </svg>
 
 <a class="skip" href="#app">Pular para o conteúdo</a>
@@ -366,7 +382,7 @@ dialog.pequeno{width:min(460px,92vw)}
 <section class="login" id="telaLogin" hidden>
   <div class="login-card">
     <span class="logo" aria-hidden="true"><svg viewBox="0 0 48 26" width="38" height="21"><use href="#i-logo"/></svg></span>
-    <h1>Olhar Paraibano</h1>
+    <h1>ALK Lentes</h1>
     <p class="sub" id="loginSub">Acesso restrito aos funcionários</p>
     <form id="formLogin" novalidate>
       <label>Usuário<input id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
@@ -379,25 +395,34 @@ dialog.pequeno{width:min(460px,92vw)}
 </section>
 
 <header class="topo" id="topo" hidden>
-  <button class="marca" id="marca" title="Voltar para as cidades" aria-label="Olhar Paraibano — voltar para as cidades">
-    <span class="logo" aria-hidden="true"><svg viewBox="0 0 48 26" width="30" height="16"><use href="#i-logo"/></svg></span>
-    <span><h1>Olhar Paraibano</h1><span class="sub">Controle de clientes e pedidos</span></span>
-  </button>
-  <nav class="topo-acoes" aria-label="Ações principais">
-    <button class="btn btn-ghost" id="btnDespesas" title="Despesas"><svg class="i"><use href="#i-wallet"/></svg><span class="lbl">Despesas</span></button>
-    <button class="btn btn-ghost" id="btnRelatorios" title="Relatórios"><svg class="i"><use href="#i-chart"/></svg><span class="lbl">Relatórios</span></button>
-    <button class="btn btn-ghost" id="btnEquipe" title="Equipe"><svg class="i"><use href="#i-users"/></svg><span class="lbl">Equipe</span></button>
-    <button class="btn btn-ghost" id="btnExportar" title="Baixar backup"><svg class="i"><use href="#i-down"/></svg><span class="lbl">Backup</span></button>
-    <button class="btn btn-ghost" id="btnImportar" title="Restaurar backup"><svg class="i"><use href="#i-up"/></svg><span class="lbl">Restaurar</span></button>
-    <input type="file" id="arquivoImportar" accept=".json,application/json" hidden>
-    <button class="btn btn-ghost btn-icon" id="btnTema" title="Alternar tema claro/escuro" aria-label="Alternar tema"><svg class="i"><use href="#i-moon" id="icTema"/></svg></button>
+  <div class="topo-esq">
+    <button class="btn btn-ghost btn-icon" id="btnMenu" aria-label="Abrir menu" aria-expanded="false" aria-controls="menuLateral"><svg class="i"><use href="#i-menu"/></svg></button>
+    <button class="marca" id="marca" title="Voltar para as cidades" aria-label="ALK Lentes — voltar para as cidades">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 48 26" width="30" height="16"><use href="#i-logo"/></svg></span>
+      <span><h1>ALK Lentes</h1><span class="sub">Controle de clientes e pedidos</span></span>
+    </button>
+  </div>
+  <div class="topo-acoes">
+    <button class="btn btn-ghost btn-icon" id="btnSino" title="Avisos de entrega" aria-label="Avisos de entrega"><svg class="i"><use href="#i-bell"/></svg><span class="sino-n" id="sinoN" hidden>0</span></button>
     <button class="btn btn-accent" id="btnNovo"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Novo cliente</span></button>
-    <button class="btn btn-ghost" id="btnSair" title="Sair"><svg class="i"><use href="#i-out"/></svg><span class="lbl">Sair</span></button>
-  </nav>
+  </div>
 </header>
 
+<div class="menu-fundo" id="menuFundo" hidden></div>
+<aside class="menu-lateral" id="menuLateral" aria-label="Menu principal">
+  <div class="menu-tit"><span class="logo" aria-hidden="true"><svg viewBox="0 0 48 26" width="30" height="16"><use href="#i-logo"/></svg></span><span>ALK Lentes</span></div>
+  <button class="btn btn-ghost" id="btnInicio"><svg class="i"><use href="#i-home"/></svg><span class="lbl">Início</span></button>
+  <button class="btn btn-ghost" id="btnDespesas"><svg class="i"><use href="#i-wallet"/></svg><span class="lbl">Despesas</span></button>
+  <button class="btn btn-ghost" id="btnRelatorios"><svg class="i"><use href="#i-chart"/></svg><span class="lbl">Relatórios</span></button>
+  <button class="btn btn-ghost" id="btnEquipe"><svg class="i"><use href="#i-users"/></svg><span class="lbl">Equipe</span></button>
+  <button class="btn btn-ghost" id="btnExportar"><svg class="i"><use href="#i-down"/></svg><span class="lbl">Backup</span></button>
+  <button class="btn btn-ghost" id="btnImportar"><svg class="i"><use href="#i-up"/></svg><span class="lbl">Restaurar</span></button>
+  <input type="file" id="arquivoImportar" accept=".json,application/json" hidden>
+  <button class="btn btn-ghost" id="btnTema" aria-label="Alternar tema"><svg class="i"><use href="#i-moon" id="icTema"/></svg><span class="lbl">Tema claro/escuro</span></button>
+  <button class="btn btn-ghost" id="btnSair"><svg class="i"><use href="#i-out"/></svg><span class="lbl">Sair</span></button>
+</aside>
+
 <main class="conteudo" id="app" hidden>
-  <div id="alertas" hidden></div>
 
   <!-- TELA INICIAL: CIDADES -->
   <section id="telaCidades">
@@ -480,7 +505,12 @@ dialog.pequeno{width:min(460px,92vw)}
     </div>
     <div class="abas" id="dAbasBloco" role="tablist" aria-label="Bloco de despesas"></div>
     <div class="filtros">
-      <label>Mês <input type="month" id="dMes"></label>
+      <label id="dMesBox">Mês <input type="month" id="dMes"></label>
+      <span class="campo-rel" id="dSemanaBox" hidden>
+        <button type="button" class="mini" id="dSemAnt">‹ Anterior</button>
+        <label>Semana (escolha um dia) <input type="date" id="dSemana"></label>
+        <button type="button" class="mini" id="dSemProx">Próxima ›</button>
+      </span>
       <label>Pessoa <select id="dPessoa"></select></label>
       <label>Categoria
         <select id="dCat">
@@ -489,12 +519,12 @@ dialog.pequeno{width:min(460px,92vw)}
       </label>
     </div>
     <div class="resumo" id="dResumo"></div>
-    <h3 class="sec">Resumo do mês por pessoa e categoria</h3>
+    <h3 class="sec" id="dTitMatriz">Resumo do mês por pessoa e categoria</h3>
     <div class="matriz-wrap">
       <table id="dMatriz"><thead id="dMatrizHead"></thead><tbody id="dMatrizBody"></tbody></table>
       <p class="vazio" id="dMatrizVazio" hidden>Nenhuma despesa lançada neste mês.</p>
     </div>
-    <h3 class="sec">Lançamentos do mês</h3>
+    <h3 class="sec" id="dTitLanc">Lançamentos do mês</h3>
     <div class="tabela-wrap">
       <table>
         <thead><tr>
@@ -657,6 +687,11 @@ dialog.pequeno{width:min(460px,92vw)}
     </fieldset>
   </form>
   <div class="dlg-acoes"><button type="button" class="btn btn-ghost" id="btnFecharEquipe">Fechar</button></div>
+</dialog>
+<dialog id="dlgAlertas" aria-labelledby="tituloAlertas">
+  <h2 id="tituloAlertas">Avisos de entrega</h2>
+  <div id="alertas"></div>
+  <div class="dlg-acoes"><button type="button" class="btn btn-ghost" id="btnFecharAlertas">Fechar</button></div>
 </dialog>
 <div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
 
@@ -1022,6 +1057,8 @@ function pessoasDesp(bl=blocoDesp){
   despesas.filter(d=>blocoDe(d)===bl).forEach(d=>{if(d.pessoa&&!m.has(norm(d.pessoa)))m.set(norm(d.pessoa),d.pessoa);});
   return[...m.values()].sort((a,b)=>norm(a)<norm(b)?-1:1);}
 const somaDesp=l=>l.reduce((t,d)=>t+(d.valor||0),0);
+/* semana de segunda a domingo (para começar no domingo, troque por: d.getDay()) */
+function inicioSemana(i){const d=new Date((i||hoje())+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10);}
 function desenharDespesas(){
   if(!$('dMes').value)$('dMes').value=hoje().slice(0,7);
   $('dAbasBloco').innerHTML=BLOCOS.map(b=>`<button class="aba ${b.id===blocoDesp?'ativa':''}" role="tab" aria-selected="${b.id===blocoDesp}" data-b="${b.id}">${esc(b.nome)} <small>${despesas.filter(d=>blocoDe(d)===b.id).length}</small></button>`).join('');
@@ -1029,12 +1066,18 @@ function desenharDespesas(){
   selP.innerHTML='<option value="">Geral (todas as pessoas)</option>'+pessoas.map(p=>`<option>${esc(p)}</option>`).join('');
   selP.value=anterior;const pv=selP.value,cv=$('dCat').value;
   $('listaPessoas').innerHTML=pessoas.map(p=>`<option value="${esc(p)}">`).join('');
-  const doMes=despesas.filter(d=>blocoDe(d)===blocoDesp&&(d.data||'').slice(0,7)===mes);
+  const sem=blocoDesp==='b'; /* Despesas 2 = semanal */
+  $('dMesBox').hidden=sem;$('dSemanaBox').hidden=!sem;
+  if(sem&&!$('dSemana').value)$('dSemana').value=hoje();
+  const ini=sem?inicioSemana($('dSemana').value):'',fim=sem?somarDias(ini,6):'';
+  $('dTitMatriz').textContent=sem?'Resumo da semana por pessoa e categoria':'Resumo do mês por pessoa e categoria';
+  $('dTitLanc').textContent=sem?'Lançamentos da semana':'Lançamentos do mês';
+  const doMes=despesas.filter(d=>blocoDe(d)===blocoDesp&&(sem?(d.data>=ini&&d.data<=fim):(d.data||'').slice(0,7)===mes));
   const basePessoa=doMes.filter(d=>!pv||norm(d.pessoa)===norm(pv));
   const lista=basePessoa.filter(d=>!cv||d.categoria===cv).sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:b.id-a.id);
 
   const nomeMes=mes?new Date(mes+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'';
-  $('dResumo').innerHTML=`<div class="item alerta"><span>Total ${pv?'de '+esc(pv):'geral'} em ${esc(nomeMes)}</span><strong>${moeda(somaDesp(basePessoa))}</strong></div>`+
+  $('dResumo').innerHTML=`<div class="item alerta"><span>Total ${pv?'de '+esc(pv):'geral'} ${sem?'na semana de '+esc(dataBR(ini)+' a '+dataBR(fim)):'em '+esc(nomeMes)}</span><strong>${moeda(somaDesp(basePessoa))}</strong></div>`+
     CATS.map((c,i)=>`<div class="item" style="${atraso(i+1)}"><span>${c}</span><strong>${moeda(somaDesp(basePessoa.filter(d=>d.categoria===c)))}</strong></div>`).join('');
 
   const nomes=[...new Set(doMes.map(d=>d.pessoa))].sort((a,b)=>norm(a)<norm(b)?-1:1);
@@ -1079,6 +1122,7 @@ $('formDesp').addEventListener('submit',async e=>{
   if($('dpId').value)dados.id=Number($('dpId').value);
   try{await dbSalvarDespesa(dados);$('dlgDesp').close();
     if(data.slice(0,7)!==$('dMes').value)$('dMes').value=data.slice(0,7);
+    if(blocoDesp==='b')$('dSemana').value=data;
     await recarregar();aviso('Despesa salva.');}
   catch(err){er('Não foi possível salvar: '+(err&&err.message?err.message:err));}});
 $('dpCancelar').addEventListener('click',()=>$('dlgDesp').close());
@@ -1086,7 +1130,10 @@ $('dlgDesp').addEventListener('click',e=>{if(e.target===$('dlgDesp'))$('dlgDesp'
 $('btnNovaDesp').addEventListener('click',()=>abrirDespesa(null));
 $('btnDespesas').addEventListener('click',()=>{telaDesp=true;telaRel=false;desenhar();window.scrollTo(0,0);});
 $('btnVoltarDesp').addEventListener('click',()=>{telaDesp=telaRel=false;cidadeSel=null;desenhar();});
-['dMes','dPessoa','dCat'].forEach(id=>$(id).addEventListener('input',desenhar));
+['dMes','dSemana','dPessoa','dCat'].forEach(id=>$(id).addEventListener('input',desenhar));
+const moverSemana=n=>{$('dSemana').value=somarDias(inicioSemana($('dSemana').value),7*n);desenhar();};
+$('dSemAnt').addEventListener('click',()=>moverSemana(-1));
+$('dSemProx').addEventListener('click',()=>moverSemana(1));
 $('dAbasBloco').addEventListener('click',e=>{
   const b=e.target.closest('.aba');if(!b)return;
   blocoDesp=b.dataset.b;$('dPessoa').value='';$('dCat').value='';desenhar();});
@@ -1194,7 +1241,7 @@ $('btnPdfRel').addEventListener('click',async()=>{
     const AZ=[15,40,90],AC=[47,140,255],TX=[40,50,70],SU=[110,120,140];
     // Cabeçalho
     doc.setFillColor(...AZ);doc.rect(0,0,W,78,'F');doc.setFillColor(...AC);doc.rect(0,78,W,3,'F');
-    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Olhar Paraibano',M,36);
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('ALK Lentes',M,36);
     doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text('Relatório de Despesas',M,56);
     doc.setFontSize(9);doc.text('Gerado em '+dataBR(hoje())+(usuarioAtual?' por '+usuarioAtual.login:''),W-M,56,{align:'right'});
     // Filtros
@@ -1251,7 +1298,7 @@ $('btnPdfRel').addEventListener('click',async()=>{
     const pgs=doc.getNumberOfPages();
     for(let i=1;i<=pgs;i++){doc.setPage(i);doc.setDrawColor(200,215,240);doc.line(M,H-32,W-M,H-32);
       doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(...SU);
-      doc.text('Olhar Paraibano — Relatório de Despesas',M,H-20);doc.text('Página '+i+' de '+pgs,W-M,H-20,{align:'right'});}
+      doc.text('ALK Lentes — Relatório de Despesas',M,H-20);doc.text('Página '+i+' de '+pgs,W-M,H-20,{align:'right'});}
     doc.save('relatorio-despesas-'+hoje()+'.pdf');
     aviso('PDF gerado.');
   }catch(err){aviso('Não foi possível gerar o PDF: '+(err.message||err));}
@@ -1390,6 +1437,24 @@ $('cidades').addEventListener('click',e=>{
 const irCidades=()=>{telaDesp=telaRel=false;cidadeSel=null;desenhar();window.scrollTo(0,0);};
 $('btnVoltar').addEventListener('click',irCidades);
 $('marca').addEventListener('click',irCidades);
+
+/* Menu lateral */
+function menuLateral(abrir){
+  $('menuLateral').classList.toggle('aberto',abrir);
+  $('menuFundo').hidden=!abrir;
+  $('btnMenu').setAttribute('aria-expanded',abrir);
+  if(abrir)$('btnInicio').focus();}
+$('btnMenu').addEventListener('click',()=>menuLateral(!$('menuLateral').classList.contains('aberto')));
+$('menuFundo').addEventListener('click',()=>menuLateral(false));
+$('menuLateral').addEventListener('click',e=>{if(e.target.closest('button'))menuLateral(false);});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('menuLateral').classList.contains('aberto')){menuLateral(false);e.stopPropagation();}},true);
+$('btnInicio').addEventListener('click',irCidades);
+
+/* Sininho */
+$('btnSino').addEventListener('click',()=>$('dlgAlertas').showModal());
+$('btnFecharAlertas').addEventListener('click',()=>$('dlgAlertas').close());
+$('dlgAlertas').addEventListener('click',e=>{if(e.target===$('dlgAlertas'))$('dlgAlertas').close();});
 $('btnRenCidade').addEventListener('click',renomearCidade);
 $('btnExcCidade').addEventListener('click',excluirCidade);
 
@@ -1397,7 +1462,7 @@ $('btnExcCidade').addEventListener('click',excluirCidade);
 $('btnExportar').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({app:'otica',versao:4,cidades,clientes,despesas},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download=`backup-olhar-paraibano-${hoje()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);aviso('Backup baixado.');});
+  a.download=`backup-alk-lentes-${hoje()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);aviso('Backup baixado.');});
 $('btnImportar').addEventListener('click',()=>$('arquivoImportar').click());
 $('arquivoImportar').addEventListener('change',async e=>{
   const arq=e.target.files[0];e.target.value='';if(!arq)return;
@@ -1420,13 +1485,14 @@ function desenharAlertas(){
   const h=hoje(),lim=somarDias(h,2);
   const lista=clientes.filter(c=>!c.entregue&&etapaDe(c)!=='entrega'&&c.data_entrega&&c.data_entrega<=lim)
     .sort((a,b)=>a.data_entrega<b.data_entrega?-1:1);
-  document.title=lista.length?`(${lista.length}) Olhar Paraibano`:'Olhar Paraibano';
-  const el=$('alertas');el.hidden=!lista.length;if(!lista.length)return;
-  el.className='alertas';el.setAttribute('role','region');el.setAttribute('aria-label','Alertas de entrega');
-  el.innerHTML=`<h3><svg class="i"><use href="#i-bell"/></svg>Alerta: ${lista.length} pedido(s) para enviar ao cliente</h3>`+lista.map(c=>{
+  document.title=lista.length?`(${lista.length}) ALK Lentes`:'ALK Lentes';
+  const n=$('sinoN');n.textContent=lista.length;n.hidden=!lista.length;
+  $('btnSino').classList.toggle('tem',lista.length>0);
+  $('alertas').innerHTML=lista.length?lista.map(c=>{
     const d=c.data_entrega;
     const q=d<h?['Atrasada','atr']:d===h?['Entrega hoje','atr']:d===somarDias(h,1)?['Entrega amanhã','']:['Entrega em 2 dias',''];
-    return`<div class="al"><span><b>${esc(c.nome)}</b> <small>${esc(cidadePorId(c.cidadeId)?.nome||'Sem cidade')} · ${ETAPAS[etapaDe(c)]}${c.laboratorio?' ('+esc(c.laboratorio)+')':''} · ${dataBR(d)}</small></span><span><span class="quando ${q[1]}">${q[0]}</span> <button class="mini quitar" data-sai="${c.id}">Saiu para entrega</button></span></div>`;}).join('');}
+    return`<div class="al"><span><b>${esc(c.nome)}</b> <small>${esc(cidadePorId(c.cidadeId)?.nome||'Sem cidade')} · ${ETAPAS[etapaDe(c)]}${c.laboratorio?' ('+esc(c.laboratorio)+')':''} · ${dataBR(d)}</small></span><span><span class="quando ${q[1]}">${q[0]}</span> <button class="mini quitar" data-sai="${c.id}">Saiu para entrega</button></span></div>`;}).join('')
+    :'<p class="vazio">Nenhuma entrega para avisar agora.</p>';}
 $('alertas').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-sai]');if(!b)return;
   const c=clientes.find(x=>x.id===Number(b.dataset.sai));if(!c)return;
@@ -1458,7 +1524,7 @@ function mostrarLogin(){
   $('app').hidden=true;
   $('telaLogin').hidden=false;
 
-  document.title='Olhar Paraibano';
+  document.title='ALK Lentes';
   $('loginSub').textContent='Acesso restrito aos funcionários';
 
   $('lConfLabel').hidden=true;
