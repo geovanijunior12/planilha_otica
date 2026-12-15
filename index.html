@@ -623,6 +623,8 @@ dialog.pequeno{width:min(460px,92vw)}
             <option>Transferência</option><option>Cheque</option><option>Outra</option>
           </select>
         </label>
+        <label class="bx-carne" hidden>Dividido em quantas vezes<select id="fVezes"><option value="">Escolha…</option><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option><option value="7">7x</option><option value="8">8x</option><option value="9">9x</option><option value="10">10x</option><option value="11">11x</option><option value="12">12x</option></select></label>
+        <label class="bx-carne" hidden>1º vencimento<input type="date" id="fVenc1"></label>
       </div>
     </fieldset>
     <label class="col-2">Observações
@@ -1341,9 +1343,13 @@ function abrirFormulario(c){
   $('fEntregue').checked=c?!!c.entregue:false;
   $('fEtapa').value=c?etapaDe(c):'otica';
   $('fLab').value=c?(c.laboratorio||''):'';
-  atualizarPagamentoCampos();dlg.showModal();$('fNome').focus();}
+  $('fVezes').value=c?.vezes||'';$('fVenc1').value=c?.venc1||'';campoCarne();atualizarPagamentoCampos();dlg.showModal();$('fNome').focus();}
 
+const ehCarne=()=>[$('fForma').value,$('fFormaEntrada').value].includes('Carnê / Crediário');
+function campoCarne(){const s=ehCarne();document.querySelectorAll('.bx-carne').forEach(e=>e.hidden=!s);}
+['fForma','fFormaEntrada'].forEach(i=>$(i).addEventListener('change',campoCarne));
 function lerFormulario(){
+  if(ehCarne()&&$('fSituacao').value!=='pago'&&!$('fVezes').value)return{erro:'Escolha em quantas vezes foi dividido.'};
   const nome=$('fNome').value.trim();if(!nome)return{erro:'Informe o nome completo do cliente.'};
   const cpf=soDigitos($('fCpf').value);if(cpf&&!cpfValido(cpf))return{erro:'CPF inválido. Confira os números.'};
   const valor_total=lerMoeda($('fTotal').value);let valor_entrada=lerMoeda($('fEntrada').value);let status=$('fSituacao').value;
@@ -1360,7 +1366,7 @@ function lerFormulario(){
     telefone:$('fTel').value.trim(),os_venda:$('fOsVenda').value.trim(),os_exame:$('fOsExame').value.trim(),
     data_cadastro:$('fCadastro').value||hoje(),data_entrega:$('fEntrega2').value,
     valor_total,valor_entrada,status,forma_pagamento:$('fForma').value,forma_entrada:valor_entrada>0?$('fFormaEntrada').value:'',observacoes:$('fObs').value.trim(),
-    etapa:$('fEtapa').value,laboratorio:$('fLab').value,entregue:$('fEntregue').checked};
+    vezes:ehCarne()?+$('fVezes').value||0:0,venc1:ehCarne()?$('fVenc1').value:'',etapa:$('fEtapa').value,laboratorio:$('fLab').value,entregue:$('fEntregue').checked};
   if(id)dados.id=Number(id);return{dados};}
 
 /* ===== Ações ===== */
@@ -1369,7 +1375,7 @@ async function recarregar(){
   despesas=await dbListarDespesas();
   cidades=(await dbListarCidades()).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
   if(typeof cidadeSel==='number'&&!cidadePorId(cidadeSel))cidadeSel=null;
-  desenhar();}
+  desenhar();window.desenharCarne?.();}
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();const{dados,erro}=lerFormulario();if(erro)return mostrarErro(erro);
@@ -1909,5 +1915,94 @@ $('listaEquipe').addEventListener('click',async e=>{
 })();
 </script>
 <!-- ======================= FIM DA EDIÇÃO DE NATAL ======================= -->
+<!-- CARNE / CREDIARIO: inicio -->
+<script>
+(()=>{'use strict';
+let F=[],R=[],cid=null,ed=null;
+const CC='Carnê / Crediário';
+// Monta a lista direto do cadastro; o banco só guarda as parcelas pagas
+function montar(){F=clientes.filter(c=>[c.forma_pagamento,c.forma_entrada].includes(CC)).map(c=>{
+ const g=R.find(x=>x.clienteId===c.id),quit=c.status==='pago',base={clienteId:c.id,nome:c.nome,cidadeId:c.cidadeId};
+ if(g&&g.parcelas.some(p=>p.pago))return{...g,parcelas:g.parcelas.map(p=>({...p,pago:p.pago||(quit?c.data_cadastro:'')}))};
+ const total=c.valor_total||0,entrada=Math.min(c.valor_entrada||0,total),n=c.vezes||0,v=n?Math.floor((total-entrada)/n):0,v1=c.venc1||mesMais(c.data_cadastro||hoje(),1);
+ return{...base,id:g?g.id:c.id,v:g?.v,total,entrada,data:c.data_cadastro,parcelas:Array.from({length:n},(_,i)=>({valor:i<n-1?v:total-entrada-v*(n-1),venc:mesMais(v1,i),pago:quit?c.data_cadastro:''}))};});}
+const sum=(l,f)=>l.reduce((t,x)=>t+f(x),0),SIT={pago:'Pago',entrada_paga:'Parcialmente pago',nao_pago:'Pendente'};
+document.head.insertAdjacentHTML('beforeend',`<style>#app.modo-carne>section:not(#telaCarne),#app:not(.modo-carne)>#telaCarne{display:none!important}#telaCarne .cid-barra{margin-top:8px}#telaCarne .cc.sel{border-color:var(--neon)}#telaCarne .cidades{margin-bottom:20px}</style>`);
+$('app').insertAdjacentHTML('beforeend',`<section id="telaCarne"><div class="cid-barra"><strong>Relatórios de Carnê / Crediário</strong><button class="btn btn-ghost" id="kPdf">PDF</button><button class="btn btn-ghost" id="kXls">Excel</button><button class="btn btn-ghost" id="kImp">Imprimir</button></div>
+<div class="resumo" id="kGeral"></div><div class="cidades" id="kCids"></div><div class="resumo" id="kRes"></div>
+<div class="filtros"><input type="search" id="kQ" placeholder="Buscar por nome" aria-label="Buscar por nome"><select id="kCid" aria-label="Cidade"></select><select id="kSit" aria-label="Situação"><option value="">Todas as situações</option><option value="pend">Pendentes (inclui parciais)</option><option value="pago">Concluídos</option></select><label>De<input type="date" id="kDe"></label><label>Até<input type="date" id="kAte"></label><input type="number" min="1" id="kN" placeholder="Nº de vezes" aria-label="Quantidade de vezes"></div>
+<div class="tabela-wrap"><table><thead><tr id="kHead"></tr></thead><tbody id="kBody"></tbody></table><p class="vazio" id="kVazio">Nenhum cliente encontrado.</p></div></section>`);
+document.body.insertAdjacentHTML('beforeend',`<dialog id="kDlg"><h2 id="kNome"></h2><p class="sub" id="kInfo"></p><div id="kParc"></div><p class="erro" id="kErr" hidden></p><div class="dlg-acoes"><button type="button" class="btn btn-ghost" id="kEditar">Editar cadastro</button><button type="button" class="btn btn-primary" id="kFechar">Fechar</button></div></dialog>`);
+$('menuLateral').insertBefore(Object.assign(document.createElement('button'),{id:'btnCarne',className:'btn btn-ghost',textContent:'Carnê / Crediário'}),$('btnEquipe'));
+
+const cli=f=>clientes.find(c=>c.id===f.clienteId);
+const nome=f=>cli(f)?.nome||f.nome;
+const cidade=f=>{const i=cli(f)?cli(f).cidadeId:f.cidadeId;return cidadePorId(i)?i:0;};
+const nomeCid=i=>cidadePorId(i)?.nome||'Sem cidade';
+const calc=f=>{const pg=f.parcelas.filter(p=>p.pago),rec=f.entrada+sum(pg,p=>p.valor),falta=f.total-rec;return{rec,falta,pg:pg.length,rest:f.parcelas.length-pg.length,venc:f.parcelas.find(p=>!p.pago)?.venc,sit:falta<=0?'pago':rec>0?'entrada_paga':'nao_pago'};};
+const vparc=f=>f.parcelas.length?moeda(f.parcelas[0].valor):'—';
+const mesMais=(d,n)=>{const[y,m,x]=d.split('-').map(Number),ult=new Date(y,m+n,0).getDate(),r=new Date(y,m-1+n,Math.min(x,ult),12);return r.toISOString().slice(0,10);};
+const COL=['Nome','Cidade','Total','Vezes','Parcela','Pagas','Restantes','Pago','Falta','Compra','Vencimento','Situação'];
+const linha=f=>{const c=calc(f);return[nome(f),nomeCid(cidade(f)),moeda(f.total),f.parcelas.length,vparc(f),c.pg,c.rest,moeda(c.rec),moeda(c.falta),dataBR(f.data),dataBR(c.venc),SIT[c.sit]];};
+function lista(){const q=norm($('kQ').value),s=$('kSit').value,de=$('kDe').value,ate=$('kAte').value,n=+$('kN').value;
+ return F.filter(f=>(cid===null||cidade(f)===cid)&&norm(nome(f)).includes(q)&&(!s||(calc(f).sit==='pago')===(s==='pago'))&&(!de||f.data>=de)&&(!ate||f.data<=ate)&&(!n||f.parcelas.length===n)).sort((a,b)=>norm(nome(a)).localeCompare(norm(nome(b))));}
+const ind=(l,pessoas)=>[['Pessoas no carnê / crediário',new Set(l.map(f=>f.clienteId)).size],['Total vendido',moeda(sum(l,f=>f.total))],['Recebido',moeda(sum(l,f=>calc(f).rec))],['Pendente',moeda(sum(l,f=>calc(f).falta))]];
+const cards=a=>a.map(x=>`<div class="item"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+const cidsTodas=()=>{const a=cidades.map(c=>c.id);if(clientes.some(semCidade)||F.some(f=>!cidade(f)))a.push(0);return a;};
+const pessoasDe=i=>clientes.filter(c=>i===0?semCidade(c):c.cidadeId===i).length;
+function draw(){
+ montar();
+ $('kGeral').innerHTML=cards(ind(F,clientes.length));
+ $('kCids').innerHTML=cidsTodas().map(i=>`<button class="cc ${cid===i?'sel':''}" data-c="${i}"><h3>${esc(nomeCid(i))}</h3>${ind(F.filter(f=>cidade(f)===i),pessoasDe(i)).map(x=>`<div class="l">${x[0]} <b>${x[1]}</b></div>`).join('')}</button>`).join('');
+ $('kCid').innerHTML='<option value="">Todas as cidades</option>'+cidsTodas().map(i=>`<option value="${i}">${esc(nomeCid(i))}</option>`).join('');$('kCid').value=cid??'';
+ $('kRes').innerHTML=cid===null?'':cards(ind(F.filter(f=>cidade(f)===cid),pessoasDe(cid)));
+ $('kHead').innerHTML=[...COL,'Ações'].map(x=>`<th class="sem-ordem">${x}</th>`).join('');
+ const l=lista();$('kVazio').hidden=!!l.length;
+ $('kBody').innerHTML=l.map(f=>`<tr>${linha(f).map((v,i)=>`<td data-label="${COL[i]}">${i===11?`<span class="tag ${calc(f).sit}">${v}</span>`:esc(v)}</td>`).join('')}<td class="acoes-cel"><button class="mini" data-f="${f.id}">${f.parcelas.length?'Parcelas':'Informar parcelas'}</button></td></tr>`).join('');}
+async function carregar(){const all=[];for(let i=0;;i+=1000){const{data,error}=await supabaseClient.from('op_carnes').select('dados').order('id').range(i,i+999);if(error)throw error;all.push(...data.map(r=>r.dados));if(data.length<1000)break;}R=all;await recarregar();}
+async function gravar(f){const v=f.v||0,dados={...f,v:v+1},t=supabaseClient.from('op_carnes');
+ const{data,error}=await(v?t.update({dados}).eq('id',f.id).eq('dados->>v',String(v)):t.insert({id:f.id,dados})).select();
+ if(error)throw error;if(!data.length)throw new Error('Ficha alterada por outra pessoa. Feche e abra novamente.');}
+const falha=e=>{$('kErr').textContent=e.message;$('kErr').hidden=false;aviso(e.message);};
+function abrir(f){if(!f)return;
+ if(!f.parcelas.length&&calc(f).falta>0){const c=cli(f);return abrirFormulario(c);}
+ ed=f;$('kErr').hidden=true;$('kNome').textContent=nome(f);$('kInfo').textContent=`Total ${moeda(f.total)} · Entrada ${moeda(f.entrada)} · Falta ${moeda(calc(f).falta)}`;parcelas();if(!$('kDlg').open)$('kDlg').showModal();}
+function parcelas(){$('kParc').innerHTML=!ed?'':'<h3 class="sec">Parcelas</h3>'+ed.parcelas.map((p,i)=>`<div class="usr"><span>${i+1}/${ed.parcelas.length}: <b>${moeda(p.valor)}</b>, vence ${dataBR(p.venc)}</span><span>${p.pago?`<span class="tag pago">Paga em ${dataBR(p.pago)}</span> <button type="button" class="mini" data-undo="${i}">Desfazer</button>`:`<input type="date" value="${hoje()}" aria-label="Data do pagamento"> <button type="button" class="mini quitar" data-pay="${i}">Registrar</button>`}</span></div>`).join('');}
+$('kParc').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const i=+(b.dataset.pay??b.dataset.undo),pago=b.dataset.pay!=null?b.parentElement.querySelector('input').value:'';
+ if(b.dataset.pay!=null&&!pago)return;if(!pago&&!await dialogo({titulo:'Desfazer pagamento',texto:'Voltar esta parcela para pendente?'}))return;
+ b.disabled=true;try{await gravar({...ed,parcelas:ed.parcelas.map((p,j)=>j===i?{...p,pago}:p)});await carregar();abrir(F.find(x=>x.id===ed.id));}catch(x){b.disabled=false;falha(x);}};
+$('kEditar').onclick=()=>{$('kDlg').close();abrirFormulario(cli(ed));};
+// Exportação: respeita a cidade e os filtros ativos
+const resumoCid=l=>[...new Set(l.map(cidade))].map(i=>{const g=l.filter(f=>cidade(f)===i);return[nomeCid(i),g.length,moeda(sum(g,f=>f.total)),moeda(sum(g,f=>calc(f).rec)),moeda(sum(g,f=>calc(f).falta))];});
+const RC=['Cidade','Fichas','Vendido','Recebido','Pendente'];
+const titulo=()=>'ALK Lentes - Carnê / Crediário - '+(cid===null?'Todas as cidades':nomeCid(cid));
+async function pdf(imprimir){const w=imprimir?window.open('','_blank'):null;
+ try{await prepararPdf();const l=lista(),d=new window.jspdf.jsPDF({orientation:'landscape',unit:'pt'});d.text(titulo(),30,34);
+  const o={styles:{fontSize:7},headStyles:{fillColor:[15,40,90]},margin:{left:30,right:30}},t=s=>s.replace(/\u00a0/g,' ');
+  const cel=a=>a.map(r=>r.map(v=>t(String(v))));
+  d.autoTable({...o,startY:48,head:[RC],body:cel(resumoCid(l)),foot:[cel([['TOTAL',l.length,moeda(sum(l,f=>f.total)),moeda(sum(l,f=>calc(f).rec)),moeda(sum(l,f=>calc(f).falta))]])[0]]});
+  d.autoTable({...o,startY:d.lastAutoTable.finalY+16,head:[COL],body:cel(l.map(linha))});
+  if(!imprimir)d.save('carne-crediario-'+hoje()+'.pdf');else{d.autoPrint();const u=d.output('bloburl');if(w)w.location=u;else aviso('Permita pop-ups para imprimir.');}
+ }catch(e){w?.close();aviso(e.message);}}
+$('kPdf').onclick=()=>pdf(false);$('kImp').onclick=()=>pdf(true);
+$('kXls').onclick=async()=>{try{if(!window.XLSX)await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+ const X=window.XLSX,l=lista(),wb=X.utils.book_new(),add=(n,a)=>X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(a),n);
+ add('Fichas',[COL,...l.map(f=>{const c=calc(f),r=linha(f);[[2,f.total],[4,f.parcelas[0]?.valor||0],[7,c.rec],[8,c.falta]].forEach(([i,v])=>r[i]=v/100);return r;})]);
+ add('Por cidade',[RC,...resumoCid(l)]);
+ add('Parcelas',[['Nome','Parcela','Valor','Vencimento','Pago em'],...l.flatMap(f=>f.parcelas.map((p,i)=>[nome(f),i+1,p.valor/100,dataBR(p.venc),p.pago?dataBR(p.pago):'']))]);
+ X.writeFile(wb,'carne-crediario-'+hoje()+'.xlsx');}catch(e){aviso(e.message);}};
+
+const sair=()=>$('app').classList.remove('modo-carne');
+$('btnCarne').onclick=async()=>{sair();$('app').classList.add('modo-carne');cid=null;try{await carregar();}catch(e){aviso('Erro ao carregar (rodou o carne.sql?): '+e.message);}};
+['btnInicio','btnDespesas','btnRelatorios','marca','btnNovo','btnSair'].forEach(i=>$(i).addEventListener('click',()=>{sair();if(i==='btnSair')R=[];}));
+window.desenharCarne=()=>{if($('app').classList.contains('modo-carne'))draw();};
+$('kFechar').onclick=()=>$('kDlg').close();
+$('kCids').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cid=cid===+b.dataset.c?null:+b.dataset.c;draw();}};
+$('kBody').onclick=e=>{const b=e.target.closest('[data-f]');if(b)abrir(F.find(f=>f.id===+b.dataset.f));};
+$('kCid').onchange=e=>{cid=e.target.value===''?null:+e.target.value;draw();};
+['kQ','kSit','kDe','kAte','kN'].forEach(i=>$(i).addEventListener('input',draw));
+})();
+</script>
+<!-- CARNE / CREDIARIO: fim -->
 </body>
 </html>
