@@ -481,6 +481,7 @@ dialog.pequeno{width:min(460px,92vw)}
           <th data-key="data_entrega" scope="col">Entrega</th>
           <th data-key="etapa" scope="col">Local do pedido</th>
           <th data-key="laboratorio" scope="col">Laboratório</th>
+          <th data-key="tipo_lente" scope="col">Tipo de lente</th>
           <th data-key="valor_total" scope="col" class="num">Total</th>
           <th data-key="valor_entrada" scope="col" class="num">Entrada</th>
           <th data-key="forma_entrada" scope="col">Entrada paga com</th>
@@ -598,6 +599,7 @@ dialog.pequeno{width:min(460px,92vw)}
       <label class="col-2">Laboratório
         <select id="fLab"><option value="">— Nenhum / não enviado —</option><option value="DJ Laboratório (João Pessoa)">DJ Laboratório (João Pessoa)</option><option value="Disk Lentes">Disk Lentes</option><option value="Vision Lentes">Vision Lentes</option></select>
       </label>
+      <label class="col-2">Tipo de lente<select id="fLente"><option value="">— Não informado —</option><option>Bifocal AR</option><option>Bifocal AR Foto</option><option>Bifocal Foto</option><option>ESSENCIAL HD AR</option><option>MULTIFOCAL AR</option><option>MULTIFOCAL BLUE</option><option>MULTIFOCAL FOTO</option><option>PROGRESSIVA AR</option><option>PROGRESSIVA FOTO</option><option>VISÃO SIMPLES - FOTO</option><option>VISÃO SIMPLES - AR</option><option>VISÃO SIMPLES - BLUE</option></select></label>
     </div>
     <fieldset>
       <legend>Pagamento</legend>
@@ -623,14 +625,17 @@ dialog.pequeno{width:min(460px,92vw)}
             <option>Transferência</option><option>Cheque</option><option>Outra</option>
           </select>
         </label>
+        <label class="col-2 bx-carne" hidden>Valor a ser pago no carnê (R$)<input id="fCarne" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
         <label class="bx-carne" hidden>Dividido em quantas vezes<select id="fVezes"><option value="">Escolha…</option><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option><option value="7">7x</option><option value="8">8x</option><option value="9">9x</option><option value="10">10x</option><option value="11">11x</option><option value="12">12x</option></select></label>
         <label class="bx-carne" hidden>1º vencimento<input type="date" id="fVenc1"></label>
+        <p class="col-2 bx-carne sub" id="carneResumo" aria-live="polite" style="margin:0" hidden></p>
       </div>
     </fieldset>
     <label class="col-2">Observações
       <textarea id="fObs" placeholder="Ex.: grau, armação escolhida, combinado de pagamento, recado do cliente…"></textarea>
     </label>
     <label class="check" style="margin-top:14px"><input type="checkbox" id="fEntregue"> Óculos já entregue ao cliente</label>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="fObservacao"> Óculos em observação</label>
     <p class="erro" id="erro" role="alert" hidden></p>
     <div class="dlg-acoes">
       <button type="button" class="btn btn-ghost" id="btnCancelar">Cancelar</button>
@@ -921,7 +926,7 @@ function filtrados(){
   const q=norm($('busca').value.trim()),qd=soDigitos(q),st=abaStatus,fe=$('fEntrega').value;
   const h=hoje(),de=$('fDe').value,ate=$('fAte').value;
   return clientesDaCidade().filter(c=>{
-    if(q){const a=norm(c.nome).includes(q)||norm(c.os_venda).includes(q)||norm(c.os_exame).includes(q)||norm(c.observacoes).includes(q)||norm(c.forma_pagamento).includes(q)||norm(c.forma_entrada).includes(q)||norm(c.laboratorio).includes(q)||(qd&&(soDigitos(c.cpf).includes(qd)||soDigitos(c.telefone).includes(qd)));
+    if(q){const a=norm(c.nome).includes(q)||norm(c.os_venda).includes(q)||norm(c.os_exame).includes(q)||norm(c.observacoes).includes(q)||norm(c.forma_pagamento).includes(q)||norm(c.forma_entrada).includes(q)||norm(c.laboratorio).includes(q)||norm(c.tipo_lente).includes(q)||(qd&&(soDigitos(c.cpf).includes(qd)||soDigitos(c.telefone).includes(qd)));
       if(!a)return false;}
     if(st&&c.status!==st)return false;
     const et=$('fFiltroEtapa').value;if(et&&etapaDe(c)!==et)return false;
@@ -999,12 +1004,13 @@ function desenhar(){
       <td data-label="Entrega">${celulaEntrega(c,h)}</td>
       <td data-label="Local">${c.entregue?'—':`<select class="et ${etapaDe(c)}" data-etapa-id="${c.id}" aria-label="Local do pedido de ${esc(c.nome)}">${Object.entries(ETAPAS).map(([k,v])=>`<option value="${k}"${etapaDe(c)===k?' selected':''}>${v}</option>`).join('')}</select>`}</td>
       <td data-label="Laboratório">${esc(c.laboratorio)||'—'}</td>
+      <td data-label="Tipo de lente">${esc(c.tipo_lente)||'—'}</td>
       <td class="num" data-label="Total">${moeda(c.valor_total)}</td>
       <td class="num" data-label="Entrada">${moeda(c.valor_entrada)}</td>
       <td data-label="Entrada paga com">${c.valor_entrada>0&&c.forma_entrada?`<span class="forma">${esc(c.forma_entrada)}</span>`:'—'}</td>
       <td class="num" data-label="Restante">${moeda(restante(c))}</td>
       <td data-label="Pagamento"><span class="tag ${c.status}">${ROTULO[c.status]}</span></td>
-      <td data-label="Forma">${c.forma_pagamento?`<span class="forma">${esc(c.forma_pagamento)}</span>`:'—'}</td>
+      <td data-label="Forma">${c.forma_pagamento?`<span class="forma">${esc(c.forma_pagamento)}</span>`:'—'}${c.valor_carne?`<span class="cid">Carnê ${moeda(c.valor_carne)}<br>${parcTxt(c.valor_carne,c.vezes)}</span>`:''}</td>
       <td class="obs" data-label="Observações">${esc(c.observacoes)||'—'}</td>
       <td class="acoes-cel"><div class="acoes">
         ${c.status!=='pago'?`<button class="mini quitar" data-acao="quitar" data-id="${c.id}">Quitar</button>`:''}
@@ -1343,10 +1349,18 @@ function abrirFormulario(c){
   $('fEntregue').checked=c?!!c.entregue:false;
   $('fEtapa').value=c?etapaDe(c):'otica';
   $('fLab').value=c?(c.laboratorio||''):'';
-  $('fVezes').value=c?.vezes||'';$('fVenc1').value=c?.venc1||'';campoCarne();atualizarPagamentoCampos();dlg.showModal();$('fNome').focus();}
+  $('fVezes').value=c?.vezes||'';$('fVenc1').value=c?.venc1||'';$('fLente').value=c?.tipo_lente||'';$('fObservacao').checked=!!c?.em_observacao;
+  const antigo=c&&[c.forma_pagamento,c.forma_entrada].includes('Carnê / Crediário')?restante(c):0,vc=c?.valor_carne||antigo;
+  $('fCarne').value=vc?moedaCampo(vc):'';campoCarne();atualizarPagamentoCampos();dlg.showModal();$('fNome').focus();}
 
 const ehCarne=()=>[$('fForma').value,$('fFormaEntrada').value].includes('Carnê / Crediário');
-function campoCarne(){const s=ehCarne();document.querySelectorAll('.bx-carne').forEach(e=>e.hidden=!s);}
+function campoCarne(){const s=ehCarne();document.querySelectorAll('.bx-carne').forEach(e=>e.hidden=!s);resumoCarne();}
+/* texto "6x de R$ 100,00": a última parcela absorve os centavos */
+function parcTxt(t,n){if(!(t>0&&n>0))return'';const v=Math.floor(t/n),u=t-v*(n-1);
+  return u===v?`${n}x de ${moeda(v)}`:`${n-1}x de ${moeda(v)} + 1x de ${moeda(u)}`;}
+function resumoCarne(){const t=lerMoeda($('fCarne').value),p=parcTxt(t,+$('fVezes').value);
+  $('carneResumo').textContent=p?`Total do carnê: ${moeda(t)} · Parcelas: ${p}`:'Informe o valor do carnê e a quantidade de parcelas.';}
+$('fCarne').addEventListener('input',resumoCarne);$('fVezes').addEventListener('change',resumoCarne);
 ['fForma','fFormaEntrada'].forEach(i=>$(i).addEventListener('change',campoCarne));
 function lerFormulario(){
   if(ehCarne()&&$('fSituacao').value!=='pago'&&!$('fVezes').value)return{erro:'Escolha em quantas vezes foi dividido.'};
@@ -1362,11 +1376,15 @@ function lerFormulario(){
     if(valor_entrada>valor_total)return{erro:'A entrada não pode ser maior que o valor total.'};
     if(valor_entrada===valor_total)status='pago';}
   const id=$('fId').value;
+  const valor_carne=ehCarne()?lerMoeda($('fCarne').value):0;
+  if(Number.isNaN(valor_carne))return{erro:'Valor do carnê inválido.'};
+  if(ehCarne()&&status!=='pago'&&!valor_carne)return{erro:'Informe o valor a ser pago no carnê.'};
   const dados={nome,cpf,cidadeId:$('fCidade').value?Number($('fCidade').value):null,
     telefone:$('fTel').value.trim(),os_venda:$('fOsVenda').value.trim(),os_exame:$('fOsExame').value.trim(),
     data_cadastro:$('fCadastro').value||hoje(),data_entrega:$('fEntrega2').value,
     valor_total,valor_entrada,status,forma_pagamento:$('fForma').value,forma_entrada:valor_entrada>0?$('fFormaEntrada').value:'',observacoes:$('fObs').value.trim(),
-    vezes:ehCarne()?+$('fVezes').value||0:0,venc1:ehCarne()?$('fVenc1').value:'',etapa:$('fEtapa').value,laboratorio:$('fLab').value,entregue:$('fEntregue').checked};
+    vezes:ehCarne()?+$('fVezes').value||0:0,venc1:ehCarne()?$('fVenc1').value:'',etapa:$('fEtapa').value,laboratorio:$('fLab').value,entregue:$('fEntregue').checked,
+    valor_carne,tipo_lente:$('fLente').value,em_observacao:$('fObservacao').checked};
   if(id)dados.id=Number(id);return{dados};}
 
 /* ===== Ações ===== */
@@ -1375,7 +1393,7 @@ async function recarregar(){
   despesas=await dbListarDespesas();
   cidades=(await dbListarCidades()).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
   if(typeof cidadeSel==='number'&&!cidadePorId(cidadeSel))cidadeSel=null;
-  desenhar();window.desenharCarne?.();}
+  desenhar();window.desenharCarne?.();window.desenharObs?.();}
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();const{dados,erro}=lerFormulario();if(erro)return mostrarErro(erro);
@@ -1923,9 +1941,14 @@ const CC='Carnê / Crediário';
 // Monta a lista direto do cadastro; o banco só guarda as parcelas pagas
 function montar(){F=clientes.filter(c=>[c.forma_pagamento,c.forma_entrada].includes(CC)).map(c=>{
  const g=R.find(x=>x.clienteId===c.id),quit=c.status==='pago',base={clienteId:c.id,nome:c.nome,cidadeId:c.cidadeId};
- if(g&&g.parcelas.some(p=>p.pago))return{...g,parcelas:g.parcelas.map(p=>({...p,pago:p.pago||(quit?c.data_cadastro:'')}))};
- const total=c.valor_total||0,entrada=Math.min(c.valor_entrada||0,total),n=c.vezes||0,v=n?Math.floor((total-entrada)/n):0,v1=c.venc1||mesMais(c.data_cadastro||hoje(),1);
- return{...base,id:g?g.id:c.id,v:g?.v,total,entrada,data:c.data_cadastro,parcelas:Array.from({length:n},(_,i)=>({valor:i<n-1?v:total-entrada-v*(n-1),venc:mesMais(v1,i),pago:quit?c.data_cadastro:''}))};});}
+ if(g&&g.parcelas.some(p=>p.pago)){let ps=g.parcelas;
+  const pg=ps.filter(p=>p.pago),jp=sum(pg,p=>p.valor),vc=c.valor_carne||0,q=(c.vezes||0)-pg.length;
+  /* valor ou nº de parcelas alterado: mantém as pagas e redivide o restante */
+  if(vc>jp&&q>0&&(sum(ps,p=>p.valor)!==vc||ps.length!==c.vezes)){const r=vc-jp,x=Math.floor(r/q),ini=c.venc1||mesMais(c.data_cadastro||hoje(),1);
+   ps=[...pg,...Array.from({length:q},(_,i)=>({valor:i<q-1?x:r-x*(q-1),venc:mesMais(ini,pg.length+i),pago:''}))];}
+  return{...g,vc,parcelas:ps.map(p=>({...p,pago:p.pago||(quit?c.data_cadastro:'')}))};}
+ const total=c.valor_total||0,vc=c.valor_carne||0,entrada=quit&&vc?Math.max(0,total-vc):Math.min(c.valor_entrada||0,total),n=c.vezes||0,fin=vc||total-entrada,v=n?Math.floor(fin/n):0,v1=c.venc1||mesMais(c.data_cadastro||hoje(),1);
+ return{...base,id:g?g.id:c.id,v:g?.v,vc,total,entrada,data:c.data_cadastro,parcelas:Array.from({length:n},(_,i)=>({valor:i<n-1?v:fin-v*(n-1),venc:mesMais(v1,i),pago:quit?c.data_cadastro:''}))};});}
 const sum=(l,f)=>l.reduce((t,x)=>t+f(x),0),SIT={pago:'Pago',entrada_paga:'Parcialmente pago',nao_pago:'Pendente'};
 document.head.insertAdjacentHTML('beforeend',`<style>#app.modo-carne>section:not(#telaCarne),#app:not(.modo-carne)>#telaCarne{display:none!important}#telaCarne .cid-barra{margin-top:8px}#telaCarne .cc.sel{border-color:var(--neon)}#telaCarne .cidades{margin-bottom:20px}</style>`);
 $('app').insertAdjacentHTML('beforeend',`<section id="telaCarne"><div class="cid-barra"><strong>Relatórios de Carnê / Crediário</strong><button class="btn btn-ghost" id="kPdf">PDF</button><button class="btn btn-ghost" id="kXls">Excel</button><button class="btn btn-ghost" id="kImp">Imprimir</button></div>
@@ -1939,14 +1962,15 @@ const cli=f=>clientes.find(c=>c.id===f.clienteId);
 const nome=f=>cli(f)?.nome||f.nome;
 const cidade=f=>{const i=cli(f)?cli(f).cidadeId:f.cidadeId;return cidadePorId(i)?i:0;};
 const nomeCid=i=>cidadePorId(i)?.nome||'Sem cidade';
-const calc=f=>{const pg=f.parcelas.filter(p=>p.pago),rec=f.entrada+sum(pg,p=>p.valor),falta=f.total-rec;return{rec,falta,pg:pg.length,rest:f.parcelas.length-pg.length,venc:f.parcelas.find(p=>!p.pago)?.venc,sit:falta<=0?'pago':rec>0?'entrada_paga':'nao_pago'};};
+const calc=f=>{const pg=f.parcelas.filter(p=>p.pago),rec=f.entrada+sum(pg,p=>p.valor),falta=f.vc&&f.parcelas.length?sum(f.parcelas.filter(p=>!p.pago),p=>p.valor):f.total-rec;return{rec,falta,pg:pg.length,rest:f.parcelas.length-pg.length,venc:f.parcelas.find(p=>!p.pago)?.venc,sit:falta<=0?'pago':rec>0?'entrada_paga':'nao_pago'};};
 const vparc=f=>f.parcelas.length?moeda(f.parcelas[0].valor):'—';
 const mesMais=(d,n)=>{const[y,m,x]=d.split('-').map(Number),ult=new Date(y,m+n,0).getDate(),r=new Date(y,m-1+n,Math.min(x,ult),12);return r.toISOString().slice(0,10);};
-const COL=['Nome','Cidade','Total','Vezes','Parcela','Pagas','Restantes','Pago','Falta','Compra','Vencimento','Situação'];
-const linha=f=>{const c=calc(f);return[nome(f),nomeCid(cidade(f)),moeda(f.total),f.parcelas.length,vparc(f),c.pg,c.rest,moeda(c.rec),moeda(c.falta),dataBR(f.data),dataBR(c.venc),SIT[c.sit]];};
+const emCarne=f=>sum(f.parcelas,p=>p.valor);
+const COL=['Nome','Cidade','Lente','Total','Carnê','Vezes','Parcela','Pagas','Restantes','Pago','Falta','Compra','Vencimento','Situação'];
+const linha=f=>{const c=calc(f);return[nome(f),nomeCid(cidade(f)),cli(f)?.tipo_lente||'—',moeda(f.total),moeda(emCarne(f)),f.parcelas.length,vparc(f),c.pg,c.rest,moeda(c.rec),moeda(c.falta),dataBR(f.data),dataBR(c.venc),SIT[c.sit]];};
 function lista(){const q=norm($('kQ').value),s=$('kSit').value,de=$('kDe').value,ate=$('kAte').value,n=+$('kN').value;
  return F.filter(f=>(cid===null||cidade(f)===cid)&&norm(nome(f)).includes(q)&&(!s||(calc(f).sit==='pago')===(s==='pago'))&&(!de||f.data>=de)&&(!ate||f.data<=ate)&&(!n||f.parcelas.length===n)).sort((a,b)=>norm(nome(a)).localeCompare(norm(nome(b))));}
-const ind=(l,pessoas)=>[['Pessoas no carnê / crediário',new Set(l.map(f=>f.clienteId)).size],['Total vendido',moeda(sum(l,f=>f.total))],['Recebido',moeda(sum(l,f=>calc(f).rec))],['Pendente',moeda(sum(l,f=>calc(f).falta))]];
+const ind=(l,pessoas)=>[['Pessoas no carnê / crediário',new Set(l.map(f=>f.clienteId)).size],['Total vendido',moeda(sum(l,f=>f.total))],['Total em carnê',moeda(sum(l,emCarne))],['Recebido',moeda(sum(l,f=>calc(f).rec))],['Pendente',moeda(sum(l,f=>calc(f).falta))]];
 const cards=a=>a.map(x=>`<div class="item"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
 const cidsTodas=()=>{const a=cidades.map(c=>c.id);if(clientes.some(semCidade)||F.some(f=>!cidade(f)))a.push(0);return a;};
 const pessoasDe=i=>clientes.filter(c=>i===0?semCidade(c):c.cidadeId===i).length;
@@ -1958,7 +1982,7 @@ function draw(){
  $('kRes').innerHTML=cid===null?'':cards(ind(F.filter(f=>cidade(f)===cid),pessoasDe(cid)));
  $('kHead').innerHTML=[...COL,'Ações'].map(x=>`<th class="sem-ordem">${x}</th>`).join('');
  const l=lista();$('kVazio').hidden=!!l.length;
- $('kBody').innerHTML=l.map(f=>`<tr>${linha(f).map((v,i)=>`<td data-label="${COL[i]}">${i===11?`<span class="tag ${calc(f).sit}">${v}</span>`:esc(v)}</td>`).join('')}<td class="acoes-cel"><button class="mini" data-f="${f.id}">${f.parcelas.length?'Parcelas':'Informar parcelas'}</button></td></tr>`).join('');}
+ $('kBody').innerHTML=l.map(f=>`<tr>${linha(f).map((v,i)=>`<td data-label="${COL[i]}">${i===13?`<span class="tag ${calc(f).sit}">${v}</span>`:esc(v)}</td>`).join('')}<td class="acoes-cel"><button class="mini" data-f="${f.id}">${f.parcelas.length?'Parcelas':'Informar parcelas'}</button></td></tr>`).join('');}
 async function carregar(){const all=[];for(let i=0;;i+=1000){const{data,error}=await supabaseClient.from('op_carnes').select('dados').order('id').range(i,i+999);if(error)throw error;all.push(...data.map(r=>r.dados));if(data.length<1000)break;}R=all;await recarregar();}
 async function gravar(f){const v=f.v||0,dados={...f,v:v+1},t=supabaseClient.from('op_carnes');
  const{data,error}=await(v?t.update({dados}).eq('id',f.id).eq('dados->>v',String(v)):t.insert({id:f.id,dados})).select();
@@ -1966,7 +1990,7 @@ async function gravar(f){const v=f.v||0,dados={...f,v:v+1},t=supabaseClient.from
 const falha=e=>{$('kErr').textContent=e.message;$('kErr').hidden=false;aviso(e.message);};
 function abrir(f){if(!f)return;
  if(!f.parcelas.length&&calc(f).falta>0){const c=cli(f);return abrirFormulario(c);}
- ed=f;$('kErr').hidden=true;$('kNome').textContent=nome(f);$('kInfo').textContent=`Total ${moeda(f.total)} · Entrada ${moeda(f.entrada)} · Falta ${moeda(calc(f).falta)}`;parcelas();if(!$('kDlg').open)$('kDlg').showModal();}
+ ed=f;$('kErr').hidden=true;$('kNome').textContent=nome(f);$('kInfo').textContent=`Total ${moeda(f.total)} · Carnê ${moeda(emCarne(f))} em ${f.parcelas.length}x · Entrada ${moeda(f.entrada)} · Falta ${moeda(calc(f).falta)}`;parcelas();if(!$('kDlg').open)$('kDlg').showModal();}
 function parcelas(){$('kParc').innerHTML=!ed?'':'<h3 class="sec">Parcelas</h3>'+ed.parcelas.map((p,i)=>`<div class="usr"><span>${i+1}/${ed.parcelas.length}: <b>${moeda(p.valor)}</b>, vence ${dataBR(p.venc)}</span><span>${p.pago?`<span class="tag pago">Paga em ${dataBR(p.pago)}</span> <button type="button" class="mini" data-undo="${i}">Desfazer</button>`:`<input type="date" value="${hoje()}" aria-label="Data do pagamento"> <button type="button" class="mini quitar" data-pay="${i}">Registrar</button>`}</span></div>`).join('');}
 $('kParc').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const i=+(b.dataset.pay??b.dataset.undo),pago=b.dataset.pay!=null?b.parentElement.querySelector('input').value:'';
  if(b.dataset.pay!=null&&!pago)return;if(!pago&&!await dialogo({titulo:'Desfazer pagamento',texto:'Voltar esta parcela para pendente?'}))return;
@@ -1987,13 +2011,13 @@ async function pdf(imprimir){const w=imprimir?window.open('','_blank'):null;
 $('kPdf').onclick=()=>pdf(false);$('kImp').onclick=()=>pdf(true);
 $('kXls').onclick=async()=>{try{if(!window.XLSX)await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
  const X=window.XLSX,l=lista(),wb=X.utils.book_new(),add=(n,a)=>X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(a),n);
- add('Fichas',[COL,...l.map(f=>{const c=calc(f),r=linha(f);[[2,f.total],[4,f.parcelas[0]?.valor||0],[7,c.rec],[8,c.falta]].forEach(([i,v])=>r[i]=v/100);return r;})]);
+ add('Fichas',[COL,...l.map(f=>{const c=calc(f),r=linha(f);[[3,f.total],[4,emCarne(f)],[6,f.parcelas[0]?.valor||0],[9,c.rec],[10,c.falta]].forEach(([i,v])=>r[i]=v/100);return r;})]);
  add('Por cidade',[RC,...resumoCid(l)]);
  add('Parcelas',[['Nome','Parcela','Valor','Vencimento','Pago em'],...l.flatMap(f=>f.parcelas.map((p,i)=>[nome(f),i+1,p.valor/100,dataBR(p.venc),p.pago?dataBR(p.pago):'']))]);
  X.writeFile(wb,'carne-crediario-'+hoje()+'.xlsx');}catch(e){aviso(e.message);}};
 
 const sair=()=>$('app').classList.remove('modo-carne');
-$('btnCarne').onclick=async()=>{sair();$('app').classList.add('modo-carne');cid=null;try{await carregar();}catch(e){aviso('Erro ao carregar (rodou o carne.sql?): '+e.message);}};
+$('btnCarne').onclick=async()=>{sair();$('app').classList.remove('modo-obs');$('app').classList.add('modo-carne');cid=null;try{await carregar();}catch(e){aviso('Erro ao carregar (rodou o carne.sql?): '+e.message);}};
 ['btnInicio','btnDespesas','btnRelatorios','marca','btnNovo','btnSair'].forEach(i=>$(i).addEventListener('click',()=>{sair();if(i==='btnSair')R=[];}));
 window.desenharCarne=()=>{if($('app').classList.contains('modo-carne'))draw();};
 $('kFechar').onclick=()=>$('kDlg').close();
@@ -2004,5 +2028,25 @@ $('kCid').onchange=e=>{cid=e.target.value===''?null:+e.target.value;draw();};
 })();
 </script>
 <!-- CARNE / CREDIARIO: fim -->
+<!-- OCULOS EM OBSERVACAO: inicio -->
+<script>
+(()=>{'use strict';
+document.head.insertAdjacentHTML('beforeend','<style>#app.modo-obs>section:not(#telaObs),#app:not(.modo-obs)>#telaObs{display:none!important}</style>');
+const COL=['Nome','Telefone','Cidade','Tipo de lente','Data do pedido','Observações'];
+$('app').insertAdjacentHTML('beforeend',`<section id="telaObs"><h2 class="tit">Óculos em Observação</h2><div class="tabela-wrap"><table><thead><tr>${[...COL,'Ações'].map(x=>`<th class="sem-ordem" scope="col">${x}</th>`).join('')}</tr></thead><tbody id="oBody"></tbody></table><p class="vazio" id="oVazio">Nenhum óculos em observação.</p></div></section>`);
+$('menuLateral').insertBefore(Object.assign(document.createElement('button'),{id:'btnObs',className:'btn btn-ghost',textContent:'Óculos em Observação'}),$('btnDespesas'));
+function draw(){
+  const l=clientes.filter(c=>c.em_observacao).sort((a,b)=>norm(a.nome).localeCompare(norm(b.nome)));
+  $('oVazio').hidden=!!l.length;
+  $('oBody').innerHTML=l.map(c=>`<tr>${[c.nome,c.telefone,cidadePorId(c.cidadeId)?.nome||'Sem cidade',c.tipo_lente,dataBR(c.data_cadastro),c.observacoes].map((v,i)=>`<td class="${i===0?'nome':i===5?'obs':''}" data-label="${COL[i]}">${esc(v)||'—'}</td>`).join('')}<td class="acoes-cel"><button class="mini" data-o="${c.id}">Editar cadastro</button></td></tr>`).join('');}
+const sair=()=>$('app').classList.remove('modo-obs');
+$('btnObs').onclick=async()=>{$('app').classList.remove('modo-carne');$('app').classList.add('modo-obs');draw();window.scrollTo(0,0);
+  try{await recarregar();}catch(e){aviso('Erro ao carregar: '+e.message);}};
+['btnInicio','btnDespesas','btnRelatorios','btnCarne','marca','btnNovo','btnSair'].forEach(i=>$(i).addEventListener('click',sair));
+$('oBody').onclick=e=>{const b=e.target.closest('[data-o]');if(b)abrirFormulario(clientes.find(c=>c.id===+b.dataset.o));};
+window.desenharObs=()=>{if($('app').classList.contains('modo-obs'))draw();};
+})();
+</script>
+<!-- OCULOS EM OBSERVACAO: fim -->
 </body>
 </html>
